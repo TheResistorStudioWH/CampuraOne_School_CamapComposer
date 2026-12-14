@@ -5,10 +5,10 @@ use map_credentials::{clear_map_credentials, load_map_credentials, save_map_cred
 const LIMIT: usize = 20 * 1024 * 1024;
 
 #[tauri::command]
-async fn open_camap() -> Result<Option<Vec<u8>>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
+async fn open_camap(file_type: String) -> Result<Option<Vec<u8>>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("校园地图", &["camap"])
+            .add_filter(file_type.as_str(), &["camap"])
             .pick_file()
         else {
             return Ok(None);
@@ -24,7 +24,7 @@ async fn open_camap() -> Result<Option<Vec<u8>>, String> {
 }
 
 #[tauri::command]
-async fn save_camap(name: String, bytes: Vec<u8>) -> Result<bool, String> {
+async fn save_camap(name: String, bytes: Vec<u8>, file_type: String) -> Result<bool, String> {
     if bytes.len() > LIMIT {
         return Err("地图文件超过 20 MiB".into());
     }
@@ -34,7 +34,7 @@ async fn save_camap(name: String, bytes: Vec<u8>) -> Result<bool, String> {
             .map(|c| if "/\\:*?\"<>|".contains(c) { '_' } else { c })
             .collect();
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("校园地图", &["camap"])
+            .add_filter(file_type.as_str(), &["camap"])
             .set_file_name(&safe_name)
             .save_file()
         else {

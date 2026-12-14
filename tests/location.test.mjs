@@ -56,19 +56,19 @@ test("native denial and conversion failures never masquerade as a successful fix
     },
     cancel: async () => {},
   };
-  await assert.rejects(locateCampus(undefined, bridge), /macOS 未允许定位/);
+  await assert.rejects(locateCampus(undefined, bridge), /macOS location access was denied/i);
   bridge.locate = async () => ({
     longitude: 114.3,
     latitude: 30.5,
     accuracy: 25,
   });
-  await assert.rejects(locateCampus(undefined, bridge), /高德坐标转换失败/);
+  await assert.rejects(locateCampus(undefined, bridge), /AMap coordinate conversion failed/i);
   bridge.locate = async () => ({
     longitude: null,
     latitude: 30.5,
     accuracy: 25,
   });
-  await assert.rejects(locateCampus(undefined, bridge), /未提供有效位置/);
+  await assert.rejects(locateCampus(undefined, bridge), /No valid location/i);
 });
 
 test("cancelling stops the native request and ignores late fixes and conversion callbacks", async (t) => {

@@ -1,3 +1,4 @@
+import { translateUi } from "./localization.ts"
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Stage,
@@ -78,24 +79,32 @@ import {
 
 type Tool = FeatureKind | "select" | "pan" | "node" | "edge";
 const tools: { id: Tool; label: string; Icon: typeof Square }[] = [
-  { id: "select", label: "选择", Icon: MousePointer2 },
-  { id: "pan", label: "漫游", Icon: Hand },
-  { id: "building", label: "建筑", Icon: Building2 },
-  { id: "merchant", label: "商户", Icon: Store },
-  { id: "door", label: "门", Icon: DoorOpen },
-  { id: "stairs", label: "楼梯", Icon: Footprints },
-  { id: "elevator", label: "电梯", Icon: ArrowUpDown },
-  { id: "gate", label: "校门", Icon: DoorOpen },
-  { id: "poi", label: "地标", Icon: MapPin },
-  { id: "area", label: "区域", Icon: Square },
-  { id: "room", label: "房间", Icon: Square },
-  { id: "text", label: "文字", Icon: Type },
-  { id: "node", label: "路点", Icon: MapPin },
-  { id: "edge", label: "道路", Icon: Route },
+  { id: "select", label: translateUi("选择"), Icon: MousePointer2 },
+  { id: "pan", label: translateUi("漫游"), Icon: Hand },
+  { id: "building", label: translateUi("建筑"), Icon: Building2 },
+  { id: "merchant", label: translateUi("商户"), Icon: Store },
+  { id: "door", label: translateUi("门"), Icon: DoorOpen },
+  { id: "stairs", label: translateUi("楼梯"), Icon: Footprints },
+  { id: "elevator", label: translateUi("电梯"), Icon: ArrowUpDown },
+  { id: "gate", label: translateUi("校门"), Icon: DoorOpen },
+  { id: "poi", label: translateUi("地标"), Icon: MapPin },
+  { id: "area", label: translateUi("区域"), Icon: Square },
+  { id: "room", label: translateUi("房间"), Icon: Square },
+  { id: "text", label: translateUi("文字"), Icon: Type },
+  { id: "node", label: translateUi("路点"), Icon: MapPin },
+  { id: "edge", label: translateUi("道路"), Icon: Route },
 ];
 const recoveryKey = "camap-composer-recovery-v1";
 function demoDocument(): CamapDocument {
-  const d: unknown = structuredClone(demo);
+  const document = structuredClone(demo);
+  const d: unknown = {
+    ...document,
+    title: translateUi(demo.title),
+    frames: document.frames.map((frame) => ({ ...frame, name: translateUi(frame.name) })),
+    features: document.features.map((feature) => ({ ...feature, name: translateUi(feature.name) })),
+    nodes: document.nodes.map((node) => ({ ...node, name: translateUi(node.name) })),
+    edges: document.edges.map((edge) => ({ ...edge, name: translateUi(edge.name) })),
+  };
   assertDocument(d);
   return d;
 }
@@ -130,7 +139,7 @@ export default function App() {
   const [past, setPast] = useState<CamapDocument[]>([]),
     [future, setFuture] = useState<CamapDocument[]>([]),
     [message, setMessage] = useState(
-      "画布已就绪。选择工具，在画布上放置或拖拽绘制。",
+      translateUi("画布已就绪。选择工具，在画布上放置或拖拽绘制。"),
     );
   const [size, setSize] = useState({ width: 800, height: 640 }),
     [view, setView] = useState({ x: 0, y: 0, scale: 3 }),
@@ -152,7 +161,7 @@ export default function App() {
   const storedMapSettings = useRef<MapSettings | null>(null);
   const [credentialsReady, setCredentialsReady] = useState(false),
     [credentialBusy, setCredentialBusy] = useState(false),
-    [credentialNote, setCredentialNote] = useState("正在读取本机配置…");
+    [credentialNote, setCredentialNote] = useState(translateUi("正在读取本机配置…"));
   useEffect(() => {
     let disposed = false;
     let timeout: ReturnType<typeof setTimeout>;
@@ -160,7 +169,7 @@ export default function App() {
       loadMapCredentials(),
       new Promise<null>((_, reject) => {
         timeout = setTimeout(
-          () => reject(Error("系统凭据库响应超时")),
+          () => reject(Error(translateUi("系统凭据库响应超时"))),
           15000,
         );
       }),
@@ -173,14 +182,14 @@ export default function App() {
         }
         setCredentialNote(
           settings
-            ? "已从本机系统凭据库读取配置，可直接连接。"
-            : "尚未保存配置，填写后可保存到本机。",
+            ? translateUi("已从本机系统凭据库读取配置，可直接连接。")
+            : translateUi("尚未保存配置，填写后可保存到本机。"),
         );
       })
       .catch(() => {
         if (!disposed)
           setCredentialNote(
-            "无法读取本机凭据库。请检查钥匙串授权窗口或系统权限后重启 App；已有配置不会自动覆盖。",
+            translateUi("无法读取本机凭据库。请检查钥匙串授权窗口或系统权限后重启 App；已有配置不会自动覆盖。"),
           );
       })
       .finally(() => {
@@ -193,7 +202,7 @@ export default function App() {
   }, []);
   const [locating, setLocating] = useState(false),
     [locationHint, setLocationHint] = useState(
-      "请将校园放到地图中心，再确认开始绘制。",
+      translateUi("请将校园放到地图中心，再确认开始绘制。"),
     );
   const locationAttempt = useRef<AbortController | null>(null);
   const [inspectOpen, setInspectOpen] = useState(false),
@@ -238,7 +247,7 @@ export default function App() {
       try {
         localStorage.setItem(recoveryKey, JSON.stringify(doc));
       } catch {
-        setMessage("自动恢复空间不足，请导出文件保存。");
+        setMessage(translateUi("自动恢复空间不足，请导出文件保存。"));
       }
     }, 500);
     return () => clearTimeout(timer);
@@ -284,7 +293,7 @@ export default function App() {
         setMapLoading(false);
         if (activeFrame?.bindings.amap) {
           setMessage(
-            "已回到保存的校园位置。使用「漫游」拖动地图，再选择工具绘制。",
+            translateUi("已回到保存的校园位置。使用「漫游」拖动地图，再选择工具绘制。"),
           );
         } else {
           setTool("pan");
@@ -296,7 +305,7 @@ export default function App() {
         const message =
           error instanceof Error
             ? error.message
-            : "底图连接失败，请检查配置后重试。";
+            : translateUi("底图连接失败，请检查配置后重试。");
         setMapError(message);
         setMessage(message);
         setMapOn(false);
@@ -355,13 +364,13 @@ export default function App() {
   }
   async function save() {
     if (await saveDocument(doc))
-      setMessage("已导出 .camap，可在学校端「校园地图」上传。");
+      setMessage(translateUi("已导出 .camap，可在学校端「校园地图」上传。"));
   }
   function remove() {
     if (!selected) return;
     if (
       selectedFeature?.kind === "building" &&
-      !window.confirm("删除建筑也会删除其门、楼梯、商户和关联道路。继续？")
+      !window.confirm(translateUi("删除建筑也会删除其门、楼梯、商户和关联道路。继续？"))
     )
       return;
     commit(deleteEntity(doc, selected.collection, selected.id));
@@ -422,7 +431,7 @@ export default function App() {
       d.frames.push({
         id: uid(),
         revision: 1,
-        name: "区域 1",
+        name: translateUi("区域 1"),
         unit: "m",
         bindings: {},
       });
@@ -438,7 +447,7 @@ export default function App() {
         id,
         revision: 1,
         frameId: f.id,
-        name: "路点 " + (next.nodes.length + 1),
+        name: translateUi("路点 {1}", next.nodes.length + 1),
         position: p,
       });
       commit(next);
@@ -456,7 +465,7 @@ export default function App() {
     );
     commit(result.doc);
     choose(result.feature);
-    setMessage(`${labels[tool as FeatureKind]}已放置，请在右侧完善属性。`);
+    setMessage(translateUi("{1}已放置，请在右侧完善属性。", labels[tool as FeatureKind]));
   }
   function nodeClick(n: RouteNode) {
     if (tool === "edge") {
@@ -465,7 +474,7 @@ export default function App() {
         !doc.nodes.some((q) => q.id === edgeStart && q.frameId === n.frameId)
       ) {
         setEdgeStart(n.id);
-        setMessage("选择道路的终点路点。");
+        setMessage(translateUi("选择道路的终点路点。"));
       } else if (edgeStart !== n.id) {
         const next = structuredClone(doc),
           id = uid();
@@ -475,7 +484,7 @@ export default function App() {
           frameId: n.frameId,
           from: edgeStart,
           to: n.id,
-          name: "校园步道",
+          name: translateUi("校园步道"),
           oneWay: false,
           accessible: true,
           covered: false,
@@ -485,7 +494,7 @@ export default function App() {
         commit(next);
         setSelected({ collection: "edges", id });
         setEdgeStart(n.id);
-        setMessage("道路已连接，可继续选择下一个路点。Esc 结束。");
+        setMessage(translateUi("道路已连接，可继续选择下一个路点。Esc 结束。"));
       }
     } else setSelected({ collection: "nodes", id: n.id });
   }
@@ -525,7 +534,7 @@ export default function App() {
       window.location.reload();
     } catch {
       setMapError(
-        "本机配置已更新，但无法保存工程恢复副本。请先导出 .camap，再退出并重开 App 以应用配置。",
+        translateUi("本机配置已更新，但无法保存工程恢复副本。请先导出 .camap，再退出并重开 App 以应用配置。"),
       );
     }
   }
@@ -546,7 +555,7 @@ export default function App() {
       await saveMapCredentials(normalized);
       storedMapSettings.current = normalized;
     }
-    setCredentialNote("已保存到本机系统凭据库，重启后会自动回填。");
+    setCredentialNote(translateUi("已保存到本机系统凭据库，重启后会自动回填。"));
     if (mapCredentialsNeedReload(mapSettings)) {
       reloadForCredentials();
       return false;
@@ -574,7 +583,7 @@ export default function App() {
       setMapSettings(empty);
       appliedMapSettings.current = empty;
       setMapOn(false);
-      setCredentialNote("已清除本机保存的配置。");
+      setCredentialNote(translateUi("已清除本机保存的配置。"));
       if (mapCredentialsNeedReload(empty)) reloadForCredentials();
     } catch (error) {
       setMapError(error instanceof Error ? error.message : String(error));
@@ -597,9 +606,9 @@ export default function App() {
       setMapLoading(true);
       setMapOn(true);
       setConnectionAttempt((n) => n + 1);
-      setMessage("正在连接高德地图…");
+      setMessage(translateUi("正在连接高德地图…"));
     } catch (error) {
-      setMapError(error instanceof Error ? error.message : "请检查底图配置。");
+      setMapError(error instanceof Error ? error.message : translateUi("请检查底图配置。"));
     } finally {
       setCredentialBusy(false);
     }
@@ -609,7 +618,7 @@ export default function App() {
     const controller = new AbortController();
     locationAttempt.current = controller;
     setLocating(true);
-    setLocationHint("正在定位当前位置…首次使用时，请在系统提示中允许定位。");
+    setLocationHint(translateUi("正在定位当前位置…首次使用时，请在系统提示中允许定位。"));
     try {
       const location = await locateCampus(controller.signal);
       if (controller.signal.aborted || map.current !== target) return;
@@ -617,9 +626,8 @@ export default function App() {
       // Keep a very coarse fix from masquerading as a campus-scale location.
       if (location.accuracy && location.accuracy > 2000) {
         setLocationHint(
-          "系统只给出约 " +
-            Math.ceil(location.accuracy / 1000) +
-            " 公里的粗略位置，未移动地图。请手动找到校园后确认。",
+          translateUi("系统只给出约 {1} 公里的粗略位置，未移动地图。请手动找到校园后确认。",
+            Math.ceil(location.accuracy / 1000)),
         );
         return;
       }
@@ -632,27 +640,17 @@ export default function App() {
             : 18,
       );
       setMapTick((n) => n + 1);
-      setLocationHint(
-        location.approximate
-          ? "已找到系统估算位置" +
-            (location.accuracy
-              ? "（约 " + Math.ceil(location.accuracy) + " 米误差）"
-              : "") +
-            "。请核对校园；可能需要拖动地图。"
-          : "已定位到当前位置" +
-              (location.accuracy
-                ? "（约 " + Math.ceil(location.accuracy) + " 米误差）"
-                : "") +
-              "。确认校园位置后开始绘制。",
-      );
+      const accuracy = location.accuracy
+        ? translateUi("（约 {1} 米误差）", Math.ceil(location.accuracy))
+        : "";
+      setLocationHint(location.approximate
+        ? translateUi("已找到系统估算位置{1}。请核对校园；可能需要拖动地图。", accuracy)
+        : translateUi("已定位到当前位置{1}。确认校园位置后开始绘制。", accuracy));
     } catch (error) {
       if (controller.signal.aborted || map.current !== target) return;
-      setLocationHint(
-        (error instanceof Error
-          ? error.message
-          : "定位失败，请在地图上选择校园。") +
-          " 当前底图视角不是已确认的当前位置。",
-      );
+      const detail = error instanceof Error
+        ? error.message : translateUi("定位失败，请在地图上选择校园。");
+      setLocationHint(translateUi("{1} 当前底图视角不是已确认的当前位置。", detail));
     } finally {
       if (locationAttempt.current === controller) setLocating(false);
     }
@@ -660,13 +658,13 @@ export default function App() {
   function chooseCampusManually() {
     locationAttempt.current?.abort();
     setLocating(false);
-    setLocationHint("请拖动、放大地图找到校园，再确认开始绘制。");
+    setLocationHint(translateUi("请拖动、放大地图找到校园，再确认开始绘制。"));
   }
   function useCampusCenter() {
     if (!map.current || mapLoading || locating || !choosingCampus) return;
     try {
       if (map.current.getZoom() < 16) {
-        setLocationHint("请先放大地图，直到能看清校园里的建筑，再确认位置。");
+        setLocationHint(translateUi("请先放大地图，直到能看清校园里的建筑，再确认位置。"));
         return;
       }
       const binding = map.current.getCenter();
@@ -679,9 +677,9 @@ export default function App() {
       frame.revision++;
       commit(next);
       setTool("select");
-      setMessage("校园位置已保存，可以开始画地标了。");
+      setMessage(translateUi("校园位置已保存，可以开始画地标了。"));
     } catch {
-      setLocationHint("暂时无法读取地图位置，请重新连接底图。");
+      setLocationHint(translateUi("暂时无法读取地图位置，请重新连接底图。"));
     }
   }
   function connectDoor() {
@@ -706,7 +704,7 @@ export default function App() {
     commit(next);
     setSelected({ collection: "nodes", id: n.id });
     setRouteVisible(true);
-    setMessage("已创建入口路点。选择「道路」将它连接到室外路网。");
+    setMessage(translateUi("已创建入口路点。选择「道路」将它连接到室外路网。"));
   }
   const renderToken = mapTick;
   void renderToken;
@@ -718,30 +716,30 @@ export default function App() {
             <BookOpen size={25} />
           </div>
           <div>
-            <strong>万卷图</strong>
+            <strong>{translateUi("万卷图")}</strong>
             <small>CAMPURA MAP STUDIO</small>
           </div>
         </div>
         <div className="document-heading">
           <span className="status-dot" />
           <input
-            aria-label="地图名称"
+            aria-label={translateUi("地图名称")}
             value={doc.title}
             onChange={(e) => commit({ ...doc, title: e.target.value })}
           />
-          <small>自动保留本地恢复副本</small>
+          <small>{translateUi("自动保留本地恢复副本")}</small>
         </div>
         <div className="header-actions">
           <label className="theme-control">
-            <span>外观</span>
+            <span>{translateUi("外观")}</span>
             <select
-              aria-label="外观主题"
+              aria-label={translateUi("外观主题")}
               value={preference}
               onChange={(e) => setPreference(e.target.value as ThemePreference)}
             >
-              <option value="system">跟随系统</option>
-              <option value="light">浅色</option>
-              <option value="dark">深色</option>
+              <option value="system">{translateUi("跟随系统")}</option>
+              <option value="light">{translateUi("浅色")}</option>
+              <option value="dark">{translateUi("深色")}</option>
             </select>
           </label>
           <button
@@ -753,39 +751,39 @@ export default function App() {
             }
           >
             <FolderOpen size={16} />
-            打开
+            {translateUi("打开")}
           </button>
           <button className="primary" onClick={() => void run(save)}>
             <Download size={16} />
-            导出 .camap
+            {translateUi("导出 .camap")}
           </button>
         </div>
       </header>
       <div className="workspace">
         <aside className="left-panel">
           <div className="section-kicker">
-            地图工作室 <span>01</span>
+            {translateUi("地图工作室") + " "}<span>01</span>
           </div>
           <div className="panel-heading">
-            <h2>把校园画得更近</h2>
-            <p>从一栋楼，到一扇门。</p>
+            <h2>{translateUi("把校园画得更近")}</h2>
+            <p>{translateUi("从一栋楼，到一扇门。")}</p>
           </div>
           <div className="tool-grid">
             {tools.map(({ id, label, Icon }) => (
               <button
                 key={id}
                 className={tool === id ? "active" : ""}
-                aria-label={label + "工具"}
+                aria-label={translateUi("{1}工具", label)}
                 aria-pressed={tool === id}
                 onClick={() => {
                   setTool(id);
                   setEdgeStart(null);
                   setMessage(
                     id === "edge"
-                      ? "依次点击两个路点，连接室外道路。"
+                      ? translateUi("依次点击两个路点，连接室外道路。")
                       : id === "pan"
-                        ? "拖动画布以漫游。"
-                        : `已选择${label}工具`,
+                        ? translateUi("拖动画布以漫游。")
+                        : translateUi("已选择{1}工具", label),
                   );
                 }}
               >
@@ -796,12 +794,12 @@ export default function App() {
           </div>
           <div className="section-kicker layer-heading">
             <Layers size={14} />
-            对象与图层 <span>{doc.features.length}</span>
+            {translateUi("对象与图层") + " "}<span>{doc.features.length}</span>
           </div>
           <input
             className="search"
-            placeholder="查找地标名称…"
-            aria-label="查找地标"
+            placeholder={translateUi("查找地标名称…")}
+            aria-label={translateUi("查找地标")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -812,7 +810,7 @@ export default function App() {
                 checked={routeVisible}
                 onChange={(e) => setRouteVisible(e.target.checked)}
               />
-              室外路网
+              {translateUi("室外路网")}
             </label>
             <label>
               <input
@@ -826,7 +824,7 @@ export default function App() {
                   )
                 }
               />
-              区域
+              {translateUi("区域")}
             </label>
           </div>
           <div className="object-list">
@@ -861,7 +859,7 @@ export default function App() {
                 </button>
               ))}
             {!doc.features.length && (
-              <p className="muted">从工具栏选择建筑，在画布上拖出一个矩形。</p>
+              <p className="muted">{translateUi("从工具栏选择建筑，在画布上拖出一个矩形。")}</p>
             )}
           </div>
           <div className="left-footer">
@@ -869,36 +867,36 @@ export default function App() {
               onClick={() => {
                 if (
                   window.confirm(
-                    "新建将替换当前画布，请先导出要保留的地图。继续新建？",
+                    translateUi("新建将替换当前画布，请先导出要保留的地图。继续新建？"),
                   )
                 )
                   replace(newDocument());
               }}
             >
               <Plus size={14} />
-              新建地图
+              {translateUi("新建地图")}
             </button>
             <button
               onClick={() => {
                 if (
                   window.confirm(
-                    "打开内置演示会替换当前画布，请先导出要保留的内容。继续？",
+                    translateUi("打开内置演示会替换当前画布，请先导出要保留的内容。继续？"),
                   )
                 )
                   replace(demoDocument());
               }}
             >
-              演示地图
+              {translateUi("演示地图")}
             </button>
           </div>
         </aside>
         <main className="canvas-column">
           <div className="canvas-toolbar">
             <div className="crumb">
-              <span>校园地图</span>
+              <span>{translateUi("校园地图")}</span>
               <ChevronRight size={14} />
               <select
-                aria-label="编辑区域"
+                aria-label={translateUi("编辑区域")}
                 value={activeFrame?.id || ""}
                 onChange={(e) => {
                   setFrameId(e.target.value);
@@ -908,7 +906,7 @@ export default function App() {
                 }}
               >
                 <option value="" disabled>
-                  尚未创建区域
+                  {translateUi("尚未创建区域")}
                 </option>
                 {doc.frames.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -917,8 +915,8 @@ export default function App() {
                 ))}
               </select>
               <button
-                title="添加独立区域"
-                aria-label="添加独立区域"
+                title={translateUi("添加独立区域")}
+                aria-label={translateUi("添加独立区域")}
                 onClick={() => {
                   const id = uid();
                   commit({
@@ -927,7 +925,7 @@ export default function App() {
                       ...doc.frames,
                       {
                         id,
-                        name: `区域 ${doc.frames.length + 1}`,
+                        name: translateUi("区域 {1}", doc.frames.length + 1),
                         unit: "m",
                         bindings: {},
                         revision: 1,
@@ -945,16 +943,16 @@ export default function App() {
             </div>
             <div className="toolbar-actions">
               <button
-                title="撤销 ⌘Z"
-                aria-label="撤销"
+                title={translateUi("撤销 ⌘Z")}
+                aria-label={translateUi("撤销")}
                 disabled={!past.length}
                 onClick={undo}
               >
                 <Undo2 size={17} />
               </button>
               <button
-                title="重做 ⇧⌘Z"
-                aria-label="重做"
+                title={translateUi("重做 ⇧⌘Z")}
+                aria-label={translateUi("重做")}
                 disabled={!future.length}
                 onClick={redo}
               >
@@ -967,11 +965,11 @@ export default function App() {
                   checked={snap}
                   onChange={(e) => setSnap(e.target.checked)}
                 />
-                吸附 0.5m
+                {translateUi("吸附 0.5m")}
               </label>
               <button onClick={() => setConfigOpen(true)}>
                 <MapIcon size={16} />
-                {mapOn ? "高德底图" : "设置底图"}
+                {mapOn ? translateUi("高德底图") : translateUi("设置底图")}
               </button>
             </div>
           </div>
@@ -1002,20 +1000,20 @@ export default function App() {
             {mapError && !configOpen && (
               <div className="map-error" role="alert">
                 <span>{mapError}</span>
-                <button onClick={() => setConfigOpen(true)}>设置底图</button>
-                <button onClick={() => setMapError("")}>关闭提示</button>
+                <button onClick={() => setConfigOpen(true)}>{translateUi("设置底图")}</button>
+                <button onClick={() => setMapError("")}>{translateUi("关闭提示")}</button>
               </div>
             )}
             {mapLoading && (
               <div className="map-loading" role="status">
-                <span>正在连接高德底图…</span>
+                <span>{translateUi("正在连接高德底图…")}</span>
                 <button
                   onClick={() => {
                     setMapOn(false);
-                    setMessage("已取消连接，继续使用本地网格。");
+                    setMessage(translateUi("已取消连接，继续使用本地网格。"));
                   }}
                 >
-                  取消连接
+                  {translateUi("取消连接")}
                 </button>
               </div>
             )}
@@ -1024,11 +1022,11 @@ export default function App() {
                 <div className="campus-crosshair" aria-hidden="true">
                   +
                 </div>
-                <section className="campus-picker" aria-label="确认校园位置">
-                  <strong>这是你要绘制的校园吗？</strong>
+                <section className="campus-picker" aria-label={translateUi("确认校园位置")}>
+                  <strong>{translateUi("这是你要绘制的校园吗？")}</strong>
                   <p role="status">{locationHint}</p>
                   <small>
-                    将校园放到十字中心并放大后确认。已有本地绘图会保留相对位置，请在绑定后核对。
+                    {translateUi("将校园放到十字中心并放大后确认。已有本地绘图会保留相对位置，请在绑定后核对。")}
                   </small>
                   <div>
                     {locating ? (
@@ -1037,11 +1035,11 @@ export default function App() {
                           locationAttempt.current?.abort();
                           setLocating(false);
                           setLocationHint(
-                            "请拖动、放大地图找到校园，再确认开始绘制。",
+                            translateUi("请拖动、放大地图找到校园，再确认开始绘制。"),
                           );
                         }}
                       >
-                        手动找校园
+                        {translateUi("手动找校园")}
                       </button>
                     ) : (
                       <button
@@ -1049,7 +1047,7 @@ export default function App() {
                           map.current && void findCampus(map.current)
                         }
                       >
-                        重新定位
+                        {translateUi("重新定位")}
                       </button>
                     )}
                     {canOpenLocationSettings() && (
@@ -1057,12 +1055,12 @@ export default function App() {
                         onClick={() => {
                           void openLocationSettings().catch(() =>
                             setLocationHint(
-                              "无法打开设置，请手动打开系统「隐私与安全性」中的定位服务。",
+                              translateUi("无法打开设置，请手动打开系统「隐私与安全性」中的定位服务。"),
                             ),
                           );
                         }}
                       >
-                        系统定位设置
+                        {translateUi("系统定位设置")}
                       </button>
                     )}
                     <button
@@ -1070,10 +1068,10 @@ export default function App() {
                       disabled={locating}
                       onClick={useCampusCenter}
                     >
-                      从这里开始绘制
+                      {translateUi("从这里开始绘制")}
                     </button>
                     <button onClick={() => setMapOn(false)}>
-                      返回本地网格
+                      {translateUi("返回本地网格")}
                     </button>
                   </div>
                 </section>
@@ -1090,14 +1088,14 @@ export default function App() {
             )}
             <div className="map-caption">
               <span className="map-tag">
-                {mapOn ? "高德 · 二维地图" : "本地平面 · 米制坐标"}
+                {mapOn ? translateUi("高德 · 二维地图") : translateUi("本地平面 · 米制坐标")}
               </span>
               <span>
                 {choosingCampus
-                  ? "请先确认校园位置"
+                  ? translateUi("请先确认校园位置")
                   : mapOn
-                    ? "绘制内容与底图同步"
-                    : "本地画布 · 可连接高德校园底图"}
+                    ? translateUi("绘制内容与底图同步")
+                    : translateUi("本地画布 · 可连接高德校园底图")}
               </span>
             </div>
             <div
@@ -1273,7 +1271,7 @@ export default function App() {
             <div className="floor-control">
               <Building2 size={16} />
               <select
-                aria-label="楼层所属建筑"
+                aria-label={translateUi("楼层所属建筑")}
                 value={buildingId}
                 onChange={(e) => {
                   setBuildingId(e.target.value);
@@ -1283,7 +1281,7 @@ export default function App() {
                   );
                 }}
               >
-                <option value="">室外总览</option>
+                <option value="">{translateUi("室外总览")}</option>
                 {doc.features
                   .filter(
                     (f) =>
@@ -1306,18 +1304,18 @@ export default function App() {
               ))}
             </div>
             <div className="zoom-control">
-              <button aria-label="放大" onClick={() => zoom(1)}>
+              <button aria-label={translateUi("放大")} onClick={() => zoom(1)}>
                 <Plus size={18} />
               </button>
               <span>
-                {mapOn ? "地图" : `${Math.round((view.scale * 100) / 3)}%`}
+                {mapOn ? translateUi("地图") : `${Math.round((view.scale * 100) / 3)}%`}
               </span>
-              <button aria-label="缩小" onClick={() => zoom(-1)}>
+              <button aria-label={translateUi("缩小")} onClick={() => zoom(-1)}>
                 <Minus size={18} />
               </button>
               <button
-                aria-label="回到原点"
-                title="回到原点"
+                aria-label={translateUi("回到原点")}
+                title={translateUi("回到原点")}
                 onClick={() => {
                   setView({ x: 0, y: 0, scale: 3 });
                 }}
@@ -1328,11 +1326,11 @@ export default function App() {
             {!doc.features.length && (
               <div className="canvas-empty">
                 <BookOpen size={34} />
-                <h2>从校园的一角开始</h2>
+                <h2>{translateUi("从校园的一角开始")}</h2>
                 <p>
-                  选择左侧「建筑」，在画布上拖出轮廓。
+                  {translateUi("选择左侧「建筑」，在画布上拖出轮廓。")}
                   <br />
-                  门、楼梯和商户，都可以继续添加。
+                  {translateUi("门、楼梯和商户，都可以继续添加。")}
                 </p>
               </div>
             )}
@@ -1344,21 +1342,21 @@ export default function App() {
             <span>
               {cursor
                 ? `${cursor[0].toFixed(1)}, ${cursor[1].toFixed(1)} m`
-                : "选择 V · 漫游 H"}
+                : translateUi("选择 V · 漫游 H")}
             </span>
             <button
               className={issues.length ? "has-errors" : ""}
               onClick={() => setInspectOpen(!inspectOpen)}
             >
               <CheckCircle2 size={13} />
-              {issues.length ? `${issues.length} 项需检查` : "数据检查通过"}
+              {issues.length ? translateUi("{1} 项需检查", issues.length) : translateUi("数据检查通过")}
             </button>
           </div>
         </main>
         <aside className="right-panel">
           <div className="section-kicker">
             <Settings2 size={14} />
-            属性检查器
+            {translateUi("属性检查器")}
           </div>
           {selectedFeature ? (
             <>
@@ -1367,15 +1365,15 @@ export default function App() {
                   {labels[selectedFeature.kind]}
                 </span>
                 <button
-                  aria-label="删除所选对象"
-                  title="删除对象"
+                  aria-label={translateUi("删除所选对象")}
+                  title={translateUi("删除对象")}
                   onClick={remove}
                 >
                   <Trash2 size={16} />
                 </button>
               </div>
               <label>
-                名称
+                {translateUi("名称")}
                 <input
                   value={selectedFeature.name}
                   onChange={(e) => patch({ name: e.target.value })}
@@ -1384,7 +1382,7 @@ export default function App() {
               {!["building", "area", "gate"].includes(selectedFeature.kind) && (
                 <>
                   <label>
-                    所属建筑
+                    {translateUi("所属建筑")}
                     <select
                       value={selectedFeature.buildingId || ""}
                       onChange={(e) => {
@@ -1397,7 +1395,7 @@ export default function App() {
                         commit(updateFeature(doc, next));
                       }}
                     >
-                      <option value="">室外 / 未指定</option>
+                      <option value="">{translateUi("室外 / 未指定")}</option>
                       {doc.features
                         .filter(
                           (f) =>
@@ -1413,7 +1411,7 @@ export default function App() {
                   </label>
                   {selectedFeature.buildingId && (
                     <label>
-                      显示楼层
+                      {translateUi("显示楼层")}
                       <select
                         value={selectedFeature.levelId || ""}
                         onChange={(e) => {
@@ -1423,7 +1421,7 @@ export default function App() {
                           commit(updateFeature(doc, next));
                         }}
                       >
-                        <option value="">所有楼层</option>
+                        <option value="">{translateUi("所有楼层")}</option>
                         {(
                           doc.features.find(
                             (b) => b.id === selectedFeature.buildingId,
@@ -1440,11 +1438,11 @@ export default function App() {
               )}
               {selectedFeature.kind === "building" && (
                 <div className="property-group">
-                  <h3>楼层</h3>
+                  <h3>{translateUi("楼层")}</h3>
                   {(selectedFeature.levels || []).map((l) => (
                     <div className="level-row" key={l.id}>
                       <input
-                        aria-label="楼层名称"
+                        aria-label={translateUi("楼层名称")}
                         value={l.label}
                         onChange={(e) =>
                           patch({
@@ -1457,8 +1455,8 @@ export default function App() {
                         }
                       />
                       <button
-                        title="删除楼层"
-                        aria-label={"删除楼层 " + l.label}
+                        title={translateUi("删除楼层")}
+                        aria-label={translateUi("删除楼层 {1}", l.label)}
                         onClick={() => {
                           if (
                             doc.features.some(
@@ -1468,7 +1466,7 @@ export default function App() {
                             )
                           ) {
                             setMessage(
-                              "此楼层仍有地标或通达关系，请先修改这些关联。",
+                              translateUi("此楼层仍有地标或通达关系，请先修改这些关联。"),
                             );
                             return;
                           }
@@ -1496,14 +1494,14 @@ export default function App() {
                     }}
                   >
                     <Plus size={14} />
-                    添加楼层
+                    {translateUi("添加楼层")}
                   </button>
                 </div>
               )}
               {["stairs", "elevator"].includes(selectedFeature.kind) && (
                 <div className="property-group">
-                  <h3>可以通往哪些楼层</h3>
-                  <p className="muted">勾选实际通达的楼层，支持跳层。</p>
+                  <h3>{translateUi("可以通往哪些楼层")}</h3>
+                  <p className="muted">{translateUi("勾选实际通达的楼层，支持跳层。")}</p>
                   {(
                     doc.features.find(
                       (b) => b.id === selectedFeature.buildingId,
@@ -1533,15 +1531,15 @@ export default function App() {
                     </label>
                   ))}
                   {!selectedFeature.buildingId && (
-                    <p className="helper">先选择所属建筑，才能设置通达楼层。</p>
+                    <p className="helper">{translateUi("先选择所属建筑，才能设置通达楼层。")}</p>
                   )}
                 </div>
               )}
               {["door", "gate"].includes(selectedFeature.kind) && (
                 <div className="property-group">
-                  <h3>出入口</h3>
+                  <h3>{translateUi("出入口")}</h3>
                   <label>
-                    属于哪个建筑 / 商户
+                    {translateUi("属于哪个建筑 / 商户")}
                     <select
                       value={selectedFeature.parentId || ""}
                       onChange={(e) => {
@@ -1551,7 +1549,7 @@ export default function App() {
                         commit(updateFeature(doc, next));
                       }}
                     >
-                      <option value="">未关联</option>
+                      <option value="">{translateUi("未关联")}</option>
                       {doc.features
                         .filter(
                           (f) =>
@@ -1577,14 +1575,14 @@ export default function App() {
                           )
                         ) {
                           setMessage(
-                            "请先删除该入口的路网节点，再改为内部门。",
+                            translateUi("请先删除该入口的路网节点，再改为内部门。"),
                           );
                           return;
                         }
                         patch({ exterior: e.target.checked });
                       }}
                     />
-                    通向室外
+                    {translateUi("通向室外")}
                   </label>
                   <label className="checkbox">
                     <input
@@ -1592,10 +1590,10 @@ export default function App() {
                       checked={selectedFeature.accessible || false}
                       onChange={(e) => patch({ accessible: e.target.checked })}
                     />
-                    无障碍通行
+                    {translateUi("无障碍通行")}
                   </label>
                   <label>
-                    门宽（米）
+                    {translateUi("门宽（米）")}
                     <input
                       type="number"
                       min="0.1"
@@ -1609,7 +1607,7 @@ export default function App() {
                   </label>
                   <button className="outline full" onClick={connectDoor}>
                     <Route size={15} />
-                    创建室外入口路点
+                    {translateUi("创建室外入口路点")}
                   </button>
                 </div>
               )}
@@ -1617,7 +1615,7 @@ export default function App() {
                 <div className="coordinate-row">
                   {(["X", "Y"] as const).map((axis, i) => (
                     <label key={axis}>
-                      {axis} / 米
+                      {axis}{" " + translateUi("/ 米")}
                       <input
                         type="number"
                         step="0.5"
@@ -1638,35 +1636,35 @@ export default function App() {
                 </div>
               )}
               <label>
-                说明
+                {translateUi("说明")}
                 <textarea
                   rows={3}
-                  placeholder="例如：南侧入口，周一至周五开放"
+                  placeholder={translateUi("例如：南侧入口，周一至周五开放")}
                   value={selectedFeature.description || ""}
                   onChange={(e) => patch({ description: e.target.value })}
                 />
               </label>
               <label>
-                开放时间
+                {translateUi("开放时间")}
                 <input
-                  placeholder="例如：07:00–22:00"
+                  placeholder={translateUi("例如：07:00–22:00")}
                   value={selectedFeature.hours || ""}
                   onChange={(e) => patch({ hours: e.target.value })}
                 />
               </label>
               <div className="inspector-note">
                 {selectedFeature.geometry.type === "polygon"
-                  ? "拖动选框可缩放或旋转；拖动顶点可调整轮廓。"
-                  : "拖动地标可改变位置。"}
+                  ? translateUi("拖动选框可缩放或旋转；拖动顶点可调整轮廓。")
+                  : translateUi("拖动地标可改变位置。")}
                 <br />
-                对象 ID · {selectedFeature.id.slice(0, 8)}
+                {translateUi("对象 ID ·") + " "}{selectedFeature.id.slice(0, 8)}
               </div>
             </>
           ) : selectedNode ? (
             <>
-              <h2>路网节点</h2>
+              <h2>{translateUi("路网节点")}</h2>
               <label>
-                名称
+                {translateUi("名称")}
                 <input
                   value={selectedNode.name}
                   onChange={(e) =>
@@ -1687,19 +1685,19 @@ export default function App() {
               </label>
               <p className="muted">
                 {selectedNode.entranceId
-                  ? "与出入口同步移动"
-                  : "室外可通行位置。选择道路工具连接路点。"}
+                  ? translateUi("与出入口同步移动")
+                  : translateUi("室外可通行位置。选择道路工具连接路点。")}
               </p>
               <button className="danger" onClick={remove}>
                 <Trash2 size={15} />
-                删除节点和相连道路
+                {translateUi("删除节点和相连道路")}
               </button>
             </>
           ) : selectedEdge ? (
             <>
-              <h2>校园步道</h2>
+              <h2>{translateUi("校园步道")}</h2>
               <label>
-                名称
+                {translateUi("名称")}
                 <input
                   value={selectedEdge.name}
                   onChange={(e) =>
@@ -1735,32 +1733,32 @@ export default function App() {
                         })
                       }
                     />
-                    {["单向通行", "无障碍通行", "有遮雨设施", "暂时封闭"][i]}
+                    {[translateUi("单向通行"), translateUi("无障碍通行"), translateUi("有遮雨设施"), translateUi("暂时封闭")][i]}
                   </label>
                 ),
               )}
               <button className="danger" onClick={remove}>
                 <Trash2 size={15} />
-                删除道路
+                {translateUi("删除道路")}
               </button>
             </>
           ) : (
             <div className="inspector-empty">
               <MousePointer2 size={28} />
-              <h3>选中一个对象</h3>
+              <h3>{translateUi("选中一个对象")}</h3>
               <p>
-                编辑名称、所属楼层、通达关系
+                {translateUi("编辑名称、所属楼层、通达关系")}
                 <br />
-                以及门和商户的关联。
+                {translateUi("以及门和商户的关联。")}
               </p>
               <div className="hint-card">
-                <span>开始绘制</span>
+                <span>{translateUi("开始绘制")}</span>
                 <p>
-                  矩形：按下并拖动
+                  {translateUi("矩形：按下并拖动")}
                   <br />
-                  门与楼梯：点击放置
+                  {translateUi("门与楼梯：点击放置")}
                   <br />
-                  道路：依次点击路点
+                  {translateUi("道路：依次点击路点")}
                 </p>
               </div>
             </div>
@@ -1768,15 +1766,15 @@ export default function App() {
           <details className="route-check">
             <summary>
               <Route size={15} />
-              室外路线试算
+              {translateUi("室外路线试算")}
             </summary>
             <label>
-              起点
+              {translateUi("起点")}
               <select
                 value={routeFrom}
                 onChange={(e) => setRouteFrom(e.target.value)}
               >
-                <option value="">选择路点</option>
+                <option value="">{translateUi("选择路点")}</option>
                 {doc.nodes.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.name}
@@ -1785,12 +1783,12 @@ export default function App() {
               </select>
             </label>
             <label>
-              终点
+              {translateUi("终点")}
               <select
                 value={routeTo}
                 onChange={(e) => setRouteTo(e.target.value)}
               >
-                <option value="">选择路点</option>
+                <option value="">{translateUi("选择路点")}</option>
                 {doc.nodes.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.name}
@@ -1804,7 +1802,7 @@ export default function App() {
                 checked={accessible}
                 onChange={(e) => setAccessible(e.target.checked)}
               />
-              仅无障碍路线
+              {translateUi("仅无障碍路线")}
             </label>
             <label className="checkbox">
               <input
@@ -1812,13 +1810,13 @@ export default function App() {
                 checked={preferCovered}
                 onChange={(e) => setPreferCovered(e.target.checked)}
               />
-              优先遮雨路线
+              {translateUi("优先遮雨路线")}
             </label>
             {routeFrom && routeTo && (
               <p>
                 {route
-                  ? `路线长度 ${route.distanceMeters.toFixed(1)} 米`
-                  : "两个路点之间没有可通行路线。"}
+                  ? translateUi("路线长度 {1} 米", route.distanceMeters.toFixed(1))
+                  : translateUi("两个路点之间没有可通行路线。")}
               </p>
             )}
           </details>
@@ -1826,8 +1824,8 @@ export default function App() {
       </div>
       {inspectOpen && (
         <div className="validation-drawer">
-          <button onClick={() => setInspectOpen(false)}>关闭</button>
-          <h3>数据检查</h3>
+          <button onClick={() => setInspectOpen(false)}>{translateUi("关闭")}</button>
+          <h3>{translateUi("数据检查")}</h3>
           {issues.length ? (
             issues.map((i, n) => (
               <p key={n}>
@@ -1836,7 +1834,7 @@ export default function App() {
               </p>
             ))
           ) : (
-            <p>对象、楼层、出入口和室外路网的引用检查通过。</p>
+            <p>{translateUi("对象、楼层、出入口和室外路网的引用检查通过。")}</p>
           )}
         </div>
       )}
@@ -1848,12 +1846,10 @@ export default function App() {
             aria-modal="true"
             aria-labelledby="map-settings-title"
           >
-            <div className="section-kicker">底图设置</div>
-            <h2 id="map-settings-title">连接校园地图</h2>
+            <div className="section-kicker">{translateUi("底图设置")}</div>
+            <h2 id="map-settings-title">{translateUi("连接校园地图")}</h2>
             <p>
-              填入高德 Web JS Key
-              和配套安全密钥即可。新地图会尝试定位到当前位置，你确认校园后就能开始画；已有地图直接回到保存的校园。
-              无需填写经纬度。配置保存在这台电脑的系统凭据库，不写入地图文件；可随时修改或清除。
+              {translateUi("填入高德 Web JS Key 和配套安全密钥即可。新地图会尝试定位到当前位置，你确认校园后就能开始画；已有地图直接回到保存的校园。 无需填写经纬度。配置保存在这台电脑的系统凭据库，不写入地图文件；可随时修改或清除。")}
             </p>
             <fieldset
               className="credential-fields"
@@ -1861,9 +1857,9 @@ export default function App() {
             >
               {(
                 [
-                  ["key", "高德 Web 端（JS API）Key"],
-                  ["securityCode", "配套安全密钥（本机试用）"],
-                  ["proxy", "安全代理地址（可选，填写后优先使用代理）"],
+                  ["key", translateUi("高德 Web 端（JS API）Key")],
+                  ["securityCode", translateUi("配套安全密钥（本机试用）")],
+                  ["proxy", translateUi("安全代理地址（可选，填写后优先使用代理）")],
                 ] as const
               ).map(([k, label]) => (
                 <label key={k}>
@@ -1888,13 +1884,13 @@ export default function App() {
                 disabled={!credentialsReady || credentialBusy}
                 onClick={() => void saveCredentialsOnly()}
               >
-                保存到本机
+                {translateUi("保存到本机")}
               </button>
               <button
                 disabled={!credentialsReady || credentialBusy}
                 onClick={() => void clearCredentials()}
               >
-                清除本机配置
+                {translateUi("清除本机配置")}
               </button>
             </div>
             {mapError && (
@@ -1910,19 +1906,19 @@ export default function App() {
                   setConfigOpen(false);
                 }}
               >
-                使用本地网格
+                {translateUi("使用本地网格")}
               </button>
-              <button onClick={() => setConfigOpen(false)}>取消</button>
+              <button onClick={() => setConfigOpen(false)}>{translateUi("取消")}</button>
               <button
                 className="primary"
                 disabled={!credentialsReady || credentialBusy}
                 onClick={() => void bindMap()}
               >
-                {credentialBusy ? "处理中…" : "保存并连接"}
+                {credentialBusy ? translateUi("处理中…") : translateUi("保存并连接")}
               </button>
             </div>
             <small>
-              修改已加载的凭据后，会先保留当前工程并自动重载界面，再次点击连接即可。清除配置不删除地图。电脑定位可能有偏差，可拖动地图选择校园。
+              {translateUi("修改已加载的凭据后，会先保留当前工程并自动重载界面，再次点击连接即可。清除配置不删除地图。电脑定位可能有偏差，可拖动地图选择校园。")}
             </small>
           </section>
         </div>

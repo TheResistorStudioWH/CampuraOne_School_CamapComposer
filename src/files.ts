@@ -1,9 +1,14 @@
+import { translateUi } from "./localization.ts"
 import { encodeCamap, decodeCamap, type CamapDocument } from "@campura/camap";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 export async function openDocument(): Promise<CamapDocument | null> {
   if (isTauri()) {
-    const bytes = await invoke<number[] | null>("open_camap");
-    return bytes ? decodeCamap(new Uint8Array(bytes)) : null;
+    try {
+      const bytes = await invoke<number[] | null>("open_camap", { fileType: translateUi("校园地图") });
+      return bytes ? await decodeCamap(new Uint8Array(bytes)) : null;
+    } catch (error) {
+      throw typeof error === "string" ? new Error(translateUi(error)) : error;
+    }
   }
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
@@ -13,7 +18,7 @@ export async function openDocument(): Promise<CamapDocument | null> {
     input.onchange = async () => {
       try {
         const f = input.files?.[0];
-        if (f && f.size > 20 * 1024 * 1024) throw Error("文件超过 20 MiB");
+        if (f && f.size > 20 * 1024 * 1024) throw Error(translateUi("文件超过 20 MiB"));
         resolve(
           f ? await decodeCamap(new Uint8Array(await f.arrayBuffer())) : null,
         );
@@ -27,8 +32,13 @@ export async function openDocument(): Promise<CamapDocument | null> {
 export async function saveDocument(doc: CamapDocument): Promise<boolean> {
   const bytes = await encodeCamap(doc),
     name = doc.title.replace(/[\\/:*?"<>|]/g, "_") + ".camap";
-  if (isTauri())
-    return invoke<boolean>("save_camap", { name, bytes: Array.from(bytes) });
+  if (isTauri()) {
+    try {
+      return await invoke<boolean>("save_camap", { name, bytes: Array.from(bytes), fileType: translateUi("校园地图") });
+    } catch (error) {
+      throw typeof error === "string" ? new Error(translateUi(error)) : error;
+    }
+  }
   const url = URL.createObjectURL(
       new Blob([new Uint8Array(bytes).buffer], {
         type: "application/vnd.campura.camap",

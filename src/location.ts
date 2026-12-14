@@ -1,3 +1,4 @@
+import { translateUi } from "./localization.ts"
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { locateCampus as locateWebCampus } from "./amap.ts";
 import type { CampusLocation } from "./amap.ts";
@@ -42,16 +43,16 @@ export function locateCampus(
     };
     const aborted = () => {
       cancel();
-      finish(new DOMException("已取消定位", "AbortError"));
+      finish(new DOMException(translateUi("已取消定位"), "AbortError"));
     };
     if (signal?.aborted) {
-      finish(new DOMException("已取消定位", "AbortError"));
+      finish(new DOMException(translateUi("已取消定位"), "AbortError"));
       return;
     }
     signal?.addEventListener("abort", aborted, { once: true });
     timer = setTimeout(() => {
       cancel();
-      finish(Error("定位超时，请检查系统定位权限，或手动选择校园。"));
+      finish(Error(translateUi("定位超时，请检查系统定位权限，或手动选择校园。")));
     }, 50000);
     bridge
       .locate(id)
@@ -66,7 +67,7 @@ export function locateCampus(
           !Number.isFinite(accuracy) ||
           accuracy < 0
         ) {
-          finish(Error("系统未提供有效位置，请手动选择校园。"));
+          finish(Error(translateUi("系统未提供有效位置，请手动选择校园。")));
           return;
         }
         // Native Core Location / Windows Geolocator returns WGS-84. Convert exactly once.
@@ -75,7 +76,7 @@ export function locateCampus(
           () =>
             finish(
               Error(
-                "已取得系统位置，但高德坐标转换超时，请检查网络或手动选择校园。",
+                translateUi("已取得系统位置，但高德坐标转换超时，请检查网络或手动选择校园。"),
               ),
             ),
           10000,
@@ -98,7 +99,7 @@ export function locateCampus(
               ) {
                 finish(
                   Error(
-                    "已取得系统位置，但高德坐标转换失败，请检查网络或手动选择校园。",
+                    translateUi("已取得系统位置，但高德坐标转换失败，请检查网络或手动选择校园。"),
                   ),
                 );
                 return;
@@ -111,15 +112,15 @@ export function locateCampus(
             },
           );
         } catch {
-          finish(Error("高德坐标转换不可用，请重新连接底图或手动选择校园。"));
+          finish(Error(translateUi("高德坐标转换不可用，请重新连接底图或手动选择校园。")));
         }
       })
       .catch((error: unknown) =>
         finish(
           Error(
             typeof error === "string"
-              ? error
-              : "系统定位失败，请检查定位权限或手动选择校园。",
+              ? translateUi(error)
+              : translateUi("系统定位失败，请检查定位权限或手动选择校园。"),
           ),
         ),
       );

@@ -1,3 +1,4 @@
+import { translateUi } from "./localization.ts"
 import {
   fromProvider,
   toProvider,
@@ -31,7 +32,7 @@ let loading: Promise<void> | null = null;
 let loadedWith: string | null = null;
 const styles = { light: "amap://styles/normal", dark: "amap://styles/dark" };
 const connectionHelp =
-  "请检查网络、Web 端（JS API）Key、安全密钥和域名白名单；可在「设置底图」重试，或继续使用本地网格。";
+  translateUi("请检查网络、Web 端（JS API）Key、安全密钥和域名白名单；可在「设置底图」重试，或继续使用本地网格。");
 const credentials = (s: MapSettings) =>
   JSON.stringify([
     s.key.trim(),
@@ -39,11 +40,11 @@ const credentials = (s: MapSettings) =>
     s.proxy.trim() ? "" : s.securityCode.trim(),
   ]);
 export function validateMapSettings(settings: MapSettings) {
-  if (!settings.key.trim()) throw Error("请填写高德 Web 端（JS API）Key。");
+  if (!settings.key.trim()) throw Error(translateUi("请填写高德 Web 端（JS API）Key。"));
   if (!settings.proxy.trim() && !settings.securityCode.trim())
-    throw Error("请填写配套安全密钥；已有安全代理时也可填写代理地址。");
+    throw Error(translateUi("请填写配套安全密钥；已有安全代理时也可填写代理地址。"));
   if (settings.proxy.trim() && !/^https:\/\//.test(settings.proxy.trim()))
-    throw Error("安全代理地址必须使用 HTTPS。");
+    throw Error(translateUi("安全代理地址必须使用 HTTPS。"));
 }
 export function mapCredentialsNeedReload(settings: MapSettings): boolean {
   return loadedWith !== null && loadedWith !== credentials(settings);
@@ -63,7 +64,7 @@ function checkedPosition(position: any): Point {
     Math.abs(lng) > 180 ||
     Math.abs(lat) > 80
   )
-    throw Error("未取得有效位置，请在地图上选择校园。");
+    throw Error(translateUi("未取得有效位置，请在地图上选择校园。"));
   return [lng, lat];
 }
 export function locateCampus(signal?: AbortSignal): Promise<CampusLocation> {
@@ -77,11 +78,11 @@ export function locateCampus(signal?: AbortSignal): Promise<CampusLocation> {
       if (error) reject(error);
       else resolve(location!);
     };
-    const aborted = () => finish(new DOMException("已取消定位", "AbortError"));
+    const aborted = () => finish(new DOMException(translateUi("已取消定位"), "AbortError"));
     const failed = () =>
       finish(
         Error(
-          "暂时无法定位。可检查系统定位权限，或拖动、放大地图找到校园后确认。",
+          translateUi("暂时无法定位。可检查系统定位权限，或拖动、放大地图找到校园后确认。"),
         ),
       );
     const timer = setTimeout(failed, 12000);
@@ -144,7 +145,7 @@ export function locateCampus(signal?: AbortSignal): Promise<CampusLocation> {
 async function loadAPI(settings: MapSettings) {
   validateMapSettings(settings);
   if (mapCredentialsNeedReload(settings))
-    throw Error("地图凭据已修改，请保存配置后重新加载应用。");
+    throw Error(translateUi("地图凭据已修改，请保存配置后重新加载应用。"));
   if (window.AMap?.Map) return;
   if (!loading) {
     loadedWith = credentials(settings);
@@ -166,7 +167,7 @@ async function loadAPI(settings: MapSettings) {
         } else resolve();
       };
       const timer = setTimeout(
-        () => finish(Error("高德脚本加载超时。" + connectionHelp)),
+        () => finish(Error(translateUi("高德脚本加载超时。{1}", connectionHelp))),
         15000,
       );
       script.src =
@@ -176,10 +177,10 @@ async function loadAPI(settings: MapSettings) {
         finish(
           window.AMap?.Map
             ? undefined
-            : Error("高德未成功初始化。" + connectionHelp),
+            : Error(translateUi("高德未成功初始化。{1}", connectionHelp)),
         );
       script.onerror = () =>
-        finish(Error("高德脚本加载失败。" + connectionHelp));
+        finish(Error(translateUi("高德脚本加载失败。{1}", connectionHelp)));
       document.head.append(script);
     }).catch((error) => {
       loading = null;
@@ -237,20 +238,18 @@ export async function createBasemap(
         )?.[0];
         reject(
           Error(
-            "高德底图加载失败" +
-              (code ? "（" + code + "）" : "") +
-              "。" +
-              connectionHelp,
+            translateUi("高德底图加载失败{1}。{2}",
+              code ? translateUi("（{1}）", code) : "", connectionHelp),
           ),
         );
       };
       const aborted = () => {
         cleanup();
-        reject(new DOMException("已取消连接", "AbortError"));
+        reject(new DOMException(translateUi("已取消连接"), "AbortError"));
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(Error("高德底图加载超时。" + connectionHelp));
+        reject(Error(translateUi("高德底图加载超时。{1}", connectionHelp)));
       }, 25000);
       // AMap can finish its first frame inside the constructor, before on("complete")
       // can be registered. A valid viewport is enough to start editing in that case.
@@ -279,12 +278,12 @@ export async function createBasemap(
   let currentBinding = binding;
   return {
     project(p) {
-      if (!currentBinding) throw Error("请先确认校园位置。");
+      if (!currentBinding) throw Error(translateUi("请先确认校园位置。"));
       const q = map.lngLatToContainer(toProvider(p, currentBinding));
       return [q.x, q.y];
     },
     unproject(p) {
-      if (!currentBinding) throw Error("请先确认校园位置。");
+      if (!currentBinding) throw Error(translateUi("请先确认校园位置。"));
       const q = map.containerToLngLat(new window.AMap.Pixel(...p));
       return fromProvider([q.lng, q.lat], currentBinding);
     },

@@ -15,10 +15,10 @@ const settings = {
 const binding = { longitude: 114.3, latitude: 30.5, rotation: 21 };
 test("connecting credentials no longer requires a manual origin", () => {
   assert.doesNotThrow(() => validateMapSettings(settings));
-  assert.throws(() => validateMapSettings({ ...settings, key: " " }), /Key/);
+  assert.throws(() => validateMapSettings({ ...settings, key: " " }), /key/i);
   assert.throws(
     () => validateMapSettings({ ...settings, securityCode: "" }),
-    /安全密钥/,
+    /security key/i,
   );
 });
 
@@ -121,7 +121,7 @@ test("basemap retries failed loading, preserves its view on theme changes and cl
   const host = elements();
   await assert.rejects(
     createBasemap(host, settings, binding, () => {}),
-    /脚本加载失败/,
+    /Could not load the AMap script/i,
   );
   assert.equal(host.children.length, 0);
   failScript = false;
@@ -193,7 +193,7 @@ test("basemap retries failed loading, preserves its view on theme changes and cl
   assert.equal("center" in instances[3].options, false);
   instances[3].emit("complete");
   const preview = await previewPending;
-  assert.throws(() => preview.project([0, 0]), /确认校园/);
+  assert.throws(() => preview.project([0, 0]), /Confirm the campus/i);
   preview.focus([114.31, 30.51]);
   assert.deepEqual(preview.getCenter(), {
     longitude: 114.31,
@@ -207,7 +207,7 @@ test("basemap retries failed loading, preserves its view on theme changes and cl
   assert.doesNotThrow(() => preview.project([0, 0]));
   assert.ok(preview.project([0, 0]).every(Number.isFinite));
   preview.setBinding(undefined);
-  assert.throws(() => preview.project([0, 0]), /确认校园/);
+  assert.throws(() => preview.project([0, 0]), /Confirm the campus/i);
   preview.destroy();
   // AMap may emit complete before the adapter can attach a listener.
   const earlyComplete = await createBasemap(host, settings, binding, () => {});
@@ -268,12 +268,12 @@ test("campus location handles precise/coarse results, permission errors and canc
   await assert.rejects(
     denied,
     (error) =>
-      error.message.includes("系统定位权限") &&
+      error.message.includes("location permissions") &&
       !error.message.includes("secret"),
   );
   const invalid = locateCampus();
   callback("complete", { position: { lng: Infinity, lat: 30 } });
-  await assert.rejects(invalid, /找到校园/);
+  await assert.rejects(invalid, /find the campus/i);
   const controller = new AbortController();
   const cancelled = locateCampus(controller.signal);
   controller.abort();

@@ -2,5 +2,5 @@
   "identifier": "main-capability",
   "description": "Local editor window only",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-theme"]
+  "permissions": ["core:default", "core:window:allow-set-theme", "core:window:allow-set-title"]
 }

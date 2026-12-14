@@ -1,3 +1,4 @@
+import { translateUi } from "./localization.ts"
 import {
   type CamapDocument,
   type Feature,
@@ -8,16 +9,16 @@ import {
 } from "@campura/camap";
 export const uid = () => crypto.randomUUID();
 export const labels: Record<FeatureKind, string> = {
-  area: "区域",
-  building: "建筑",
-  merchant: "商户",
-  room: "房间",
-  door: "门",
-  gate: "校门",
-  stairs: "楼梯",
-  elevator: "电梯",
-  poi: "地标",
-  text: "文字",
+  area: translateUi("区域"),
+  building: translateUi("建筑"),
+  merchant: translateUi("商户"),
+  room: translateUi("房间"),
+  door: translateUi("门"),
+  gate: translateUi("校门"),
+  stairs: translateUi("楼梯"),
+  elevator: translateUi("电梯"),
+  poi: translateUi("地标"),
+  text: translateUi("文字"),
 };
 export const colors: Record<FeatureKind, string> = {
   area: "#d5e5d0",
@@ -43,7 +44,7 @@ export function addFeature(
   const next = structuredClone(doc);
   let frame = next.frames.find((f) => f.id === frameId) || next.frames[0];
   if (!frame) {
-    frame = { id: uid(), revision: 1, name: "区域 1", unit: "m", bindings: {} };
+    frame = { id: uid(), revision: 1, name: translateUi("区域 1"), unit: "m", bindings: {} };
     next.frames.push(frame);
   }
   const polygon = ["area", "building", "merchant", "room"].includes(kind),
